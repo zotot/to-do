@@ -7,18 +7,20 @@ $PL = if ($liste -contains $env:COMPUTERNAME) { 'PL=1' } else { 'PL=0' }
 # ### 2. Traitement #############
 $resultat = @()
 $dansOpt  = $false
+$aDejaPL  = $false
 
 foreach ($ligne in Get-Content $ini) {
     if ($ligne -match '^\[') {
-        if ($dansOpt) {
+        if ($dansOpt -and -not $aDejaPL) {
             if ($resultat[-1] -eq '') { $resultat[-1] = $PL; $resultat += '' } else { $resultat += $PL }
         }
         $dansOpt = $ligne -match '^\[OPT_'
+        $aDejaPL = $false
     }
-    elseif ($dansOpt -and $ligne -match '^PL=') { continue }
+    elseif ($dansOpt -and $ligne -match '^PL=') { $aDejaPL = $true }
     $resultat += $ligne
 }
-if ($dansOpt) { $resultat += $PL }
+if ($dansOpt -and -not $aDejaPL) { $resultat += $PL }
 
 # ### 3. Écriture #############
 Set-Content $ini $resultat
