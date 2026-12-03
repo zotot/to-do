@@ -1,6 +1,6 @@
 param(
     [string]  $IniPath  = 'C:\DAC\APL3\eftparam.ini',
-    [string]  $ListePC  = 'D:\Osiris\package\lafonapl3\liste_pc.txt',
+    [string]  $ListePC  = 'D:\Osiris\package\lafonapl3\POS_Liste.txt',
     [string[]]$PCs,
     [string]  $NomPC    = $env:COMPUTERNAME
 )
