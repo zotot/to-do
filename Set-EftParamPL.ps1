@@ -1,5 +1,5 @@
 param(
-    [string]  $IniPath  = (Join-Path $PSScriptRoot 'eftparam.ini'),
+    [string]  $IniPath  = 'C:\DAC\APL3\eftparam.ini',
     [string]  $ListePC  = (Join-Path $PSScriptRoot 'liste_pc.txt'),
     [string[]]$PCs,
     [string]  $NomPC    = $env:COMPUTERNAME
