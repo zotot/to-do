@@ -1,62 +1,24 @@
-param(
-    [string]  $IniPath  = 'C:\DAC\APL3\eftparam.ini',
-    [string]  $ListePC  = 'D:\Osiris\package\lafonapl3\POS_Liste.txt',
-    [string[]]$PCs,
-    [string]  $NomPC    = $env:COMPUTERNAME
-)
+# ### 1. Paramètres #############
+$ini   = 'C:\DAC\APL3\eftparam.ini'
+$liste = Get-Content 'D:\Osiris\package\lafonapl3\POS_Liste.txt'
 
-# ### 1. Liste des PC #############
-if (-not $PCs) {
-    if (-not (Test-Path $ListePC)) { throw "Liste des PC introuvable : $ListePC" }
-    $PCs = Get-Content $ListePC
-}
-$PCs = $PCs | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') }
+$PL = if ($liste -contains $env:COMPUTERNAME) { 'PL=1' } else { 'PL=0' }
 
-$valeurPL = if ($PCs -contains $NomPC) { 1 } else { 0 }
-Write-Host "PC '$NomPC' -> PL=$valeurPL"
+# ### 2. Traitement #############
+$resultat = @()
+$dansOpt  = $false
 
-# ### 2. Lecture du fichier en conservant son encodage #############
-if (-not (Test-Path $IniPath)) { throw "Fichier introuvable : $IniPath" }
-$IniPath = (Resolve-Path $IniPath).Path
-
-$reader   = New-Object System.IO.StreamReader($IniPath, [System.Text.Encoding]::Default, $true)
-$contenu  = $reader.ReadToEnd()
-$encodage = $reader.CurrentEncoding
-$reader.Close()
-
-$lignes = $contenu -split "\r?\n"
-if ($lignes.Count -gt 0 -and $lignes[-1] -eq '') { $lignes = $lignes[0..($lignes.Count - 2)] }
-
-# ### 3. Traitement #############
-$resultat   = New-Object System.Collections.Generic.List[string]
-$dansOpt    = $false
-$nbSections = 0
-
-function Fermer-Section {
-    $pos = $resultat.Count
-    while ($pos -gt 0 -and $resultat[$pos - 1].Trim() -eq '') { $pos-- }
-    $resultat.Insert($pos, "PL=$valeurPL")
-}
-
-foreach ($ligne in $lignes) {
-    $t = $ligne.Trim()
-
-    if ($t -match '^\[.*\]$') {
-        if ($dansOpt) { Fermer-Section }
-        $dansOpt = $t -match '^\[OPT_[^\]]*\]$'
-        if ($dansOpt) { $nbSections++ }
-        $resultat.Add($ligne)
-        continue
+foreach ($ligne in Get-Content $ini) {
+    if ($ligne -match '^\[') {
+        if ($dansOpt) {
+            if ($resultat[-1] -eq '') { $resultat[-1] = $PL; $resultat += '' } else { $resultat += $PL }
+        }
+        $dansOpt = $ligne -match '^\[OPT_'
     }
-
-    if ($dansOpt -and $t -match '^PL\s*=') { continue }
-
-    $resultat.Add($ligne)
+    elseif ($dansOpt -and $ligne -match '^PL=') { continue }
+    $resultat += $ligne
 }
-if ($dansOpt) { Fermer-Section }
+if ($dansOpt) { $resultat += $PL }
 
-# ### 4. Sauvegarde + écriture #############
-Copy-Item $IniPath "$IniPath.bak" -Force
-[System.IO.File]::WriteAllText($IniPath, (($resultat -join "`r`n") + "`r`n"), $encodage)
-
-Write-Host "$nbSections section(s) [OPT_X] mise(s) à jour dans $IniPath (sauvegarde : $IniPath.bak)"
+# ### 3. Écriture #############
+Set-Content $ini $resultat
