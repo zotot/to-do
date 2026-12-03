@@ -30,7 +30,7 @@ foreach ($ligne in Get-Content $ini) {
     elseif ($sectionOPT -and $ligne -match '^PL=') {
         if ($PLExiste) { Log "$sectionOPT : doublon '$ligne' supprimé"; continue }
         $PLExiste = $true
-        if ($dansListe -and $ligne -ne 'PL=1') { Log "$sectionOPT : '$ligne' remplacé par PL=1"; $ligne = 'PL=1' }
+        if ($ligne -ne $PL) { Log "$sectionOPT : '$ligne' remplacé par $PL"; $ligne = $PL }
     }
     $resultat += $ligne
 }
