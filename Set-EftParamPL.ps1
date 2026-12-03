@@ -1,4 +1,4 @@
-# ### 1. Paramètres #############
+#############  1. Paramètres #############
 $ErrorActionPreference = 'Stop'
 $ini   = 'C:\DAC\APL3\eftparam.ini'
 $liste = 'D:\Osiris\packages\lafonapl3\POS_Liste.txt'
@@ -24,7 +24,7 @@ try {
     $PL        = if ($dansListe) { 'PL=1' } else { 'PL=0' }
     Log "Début - PC $env:COMPUTERNAME -> $PL"
 
-# ### 2. Traitement #############
+#############  2. Traitement #############
     $lignes     = Get-Content $ini
     $resultat   = New-Object System.Collections.Generic.List[string]
     $sectionOPT = ''
@@ -49,7 +49,7 @@ try {
     if ($sectionOPT) { AjouterPL }
     Log "$nbOPT section(s) OPT trouvée(s)"
 
-# ### 3. Écriture #############
+#############  3. Écriture #############
     Set-Content $ini $resultat.ToArray()
     Log "Fin"
 }
