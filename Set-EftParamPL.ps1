@@ -14,7 +14,8 @@ function AjouterPL {
     $pos = $resultat.Count
     while ($pos -gt 0 -and $resultat[$pos - 1].Trim() -eq '') { $pos-- }
     $resultat.Insert($pos, $PL)
-    Log "$sectionOPT : $PL ajouté"
+    if (-not $ancienPL) { Log "$sectionOPT : $PL ajouté" }
+    elseif ($ancienPL -ne $PL) { Log "$sectionOPT : '$ancienPL' remplacé par $PL" }
 }
 
 try {
@@ -27,25 +28,25 @@ try {
     $lignes     = Get-Content $ini
     $resultat   = New-Object System.Collections.Generic.List[string]
     $sectionOPT = ''
-    $PLExiste   = $false
+    $ancienPL   = ''
     $nbOPT      = 0
     Log "$($lignes.Count) lignes lues dans $ini"
 
     foreach ($ligne in $lignes) {
         if ($ligne -match '^\s*\[') {
-            if ($sectionOPT -and -not $PLExiste) { AjouterPL }
+            if ($sectionOPT) { AjouterPL }
             $sectionOPT = if ($ligne -match '^\s*\[OPT') { $ligne.Trim() } else { '' }
             if ($sectionOPT) { $nbOPT++ }
-            $PLExiste   = $false
+            $ancienPL   = ''
         }
         elseif ($sectionOPT -and $ligne -match '^\s*PL\s*=') {
-            if ($PLExiste) { Log "$sectionOPT : doublon '$ligne' supprimé"; continue }
-            $PLExiste = $true
-            if ($ligne.Trim() -ne $PL) { Log "$sectionOPT : '$ligne' remplacé par $PL"; $ligne = $PL }
+            if ($ancienPL) { Log "$sectionOPT : doublon '$ligne' supprimé" }
+            else { $ancienPL = $ligne.Trim() }
+            continue
         }
         $resultat.Add($ligne)
     }
-    if ($sectionOPT -and -not $PLExiste) { AjouterPL }
+    if ($sectionOPT) { AjouterPL }
     Log "$nbOPT section(s) OPT trouvée(s)"
 
 # ### 3. Écriture #############
