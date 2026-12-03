@@ -1,7 +1,9 @@
 # ### 1. Paramètres #############
 $ini   = 'C:\DAC\APL3\eftparam.ini'
 $liste = Get-Content 'D:\Osiris\package\lafonapl3\POS_Liste.txt'
-$log   = 'C:\DAC\APL3\EftParamPL.log'
+$log   = 'D:\Osiris\logs\package\lafonapl3\EftParamPL.log'
+
+New-Item -ItemType Directory -Path (Split-Path $log) -Force | Out-Null
 
 function Log($message) {
     Add-Content $log "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $message"
