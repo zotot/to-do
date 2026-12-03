@@ -23,7 +23,7 @@ param(
     [string]  $NomPC    = $env:COMPUTERNAME
 )
 
-# --- 1. Liste des PC ---------------------------------------------------------
+# ### 1. Liste des PC #############
 if (-not $PCs) {
     if (-not (Test-Path $ListePC)) { throw "Liste des PC introuvable : $ListePC" }
     $PCs = Get-Content $ListePC
@@ -33,7 +33,7 @@ $PCs = $PCs | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.Star
 $valeurPL = if ($PCs -contains $NomPC) { 1 } else { 0 }   # -contains est insensible à la casse
 Write-Host "PC '$NomPC' -> PL=$valeurPL"
 
-# --- 2. Lecture du fichier en conservant son encodage ------------------------
+# ### 2. Lecture du fichier en conservant son encodage #############
 if (-not (Test-Path $IniPath)) { throw "Fichier introuvable : $IniPath" }
 $IniPath = (Resolve-Path $IniPath).Path
 
@@ -45,7 +45,7 @@ $reader.Close()
 $lignes = $contenu -split "\r?\n"
 if ($lignes.Count -gt 0 -and $lignes[-1] -eq '') { $lignes = $lignes[0..($lignes.Count - 2)] }
 
-# --- 3. Traitement ------------------------------------------------------------
+# ### 3. Traitement #############
 $resultat   = New-Object System.Collections.Generic.List[string]
 $dansOpt    = $false
 $nbSections = 0
@@ -75,7 +75,7 @@ foreach ($ligne in $lignes) {
 }
 if ($dansOpt) { Fermer-Section }   # dernière section du fichier
 
-# --- 4. Sauvegarde + écriture -------------------------------------------------
+# ### 4. Sauvegarde + écriture #############
 Copy-Item $IniPath "$IniPath.bak" -Force
 [System.IO.File]::WriteAllText($IniPath, (($resultat -join "`r`n") + "`r`n"), $encodage)
 
