@@ -1,26 +1,36 @@
 # ### 1. Paramètres #############
 $ini   = 'C:\DAC\APL3\eftparam.ini'
 $liste = Get-Content 'D:\Osiris\package\lafonapl3\POS_Liste.txt'
+$log   = 'C:\DAC\APL3\EftParamPL.log'
+
+function Log($message) {
+    Add-Content $log "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $message"
+}
 
 $PL = if ($liste -contains $env:COMPUTERNAME) { 'PL=1' } else { 'PL=0' }
+Log "Début - PC $env:COMPUTERNAME -> $PL"
 
 # ### 2. Traitement #############
-$resultat = @()
-$dansOpt  = $false
-$aDejaPL  = $false
+$resultat   = @()
+$sectionOPT = ''
+$PLExiste   = $false
 
 foreach ($ligne in Get-Content $ini) {
     if ($ligne -match '^\[') {
-        if ($dansOpt -and -not $aDejaPL) {
+        if ($sectionOPT -and -not $PLExiste) {
             if ($resultat[-1] -eq '') { $resultat[-1] = $PL; $resultat += '' } else { $resultat += $PL }
+            Log "$sectionOPT : $PL ajouté"
         }
-        $dansOpt = $ligne -match '^\[OPT_'
-        $aDejaPL = $false
+        elseif ($sectionOPT) { Log "$sectionOPT : PL déjà présent, rien modifié" }
+        $sectionOPT = if ($ligne -match '^\[OPT_') { $ligne.Trim() } else { '' }
+        $PLExiste   = $false
     }
-    elseif ($dansOpt -and $ligne -match '^PL=') { $aDejaPL = $true }
+    elseif ($sectionOPT -and $ligne -match '^PL=') { $PLExiste = $true }
     $resultat += $ligne
 }
-if ($dansOpt -and -not $aDejaPL) { $resultat += $PL }
+if ($sectionOPT -and -not $PLExiste) { $resultat += $PL; Log "$sectionOPT : $PL ajouté" }
+elseif ($sectionOPT) { Log "$sectionOPT : PL déjà présent, rien modifié" }
 
 # ### 3. Écriture #############
 Set-Content $ini $resultat
+Log "Fin"
