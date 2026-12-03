@@ -9,7 +9,8 @@ function Log($message) {
     Add-Content $log "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $message"
 }
 
-$PL = if ($liste -contains $env:COMPUTERNAME) { 'PL=1' } else { 'PL=0' }
+$dansListe = $liste -contains $env:COMPUTERNAME
+$PL = if ($dansListe) { 'PL=1' } else { 'PL=0' }
 Log "Début - PC $env:COMPUTERNAME -> $PL"
 
 # ### 2. Traitement #############
@@ -23,15 +24,17 @@ foreach ($ligne in Get-Content $ini) {
             if ($resultat[-1] -eq '') { $resultat[-1] = $PL; $resultat += '' } else { $resultat += $PL }
             Log "$sectionOPT : $PL ajouté"
         }
-        elseif ($sectionOPT) { Log "$sectionOPT : PL déjà présent, rien modifié" }
         $sectionOPT = if ($ligne -match '^\[OPT_') { $ligne.Trim() } else { '' }
         $PLExiste   = $false
     }
-    elseif ($sectionOPT -and $ligne -match '^PL=') { $PLExiste = $true }
+    elseif ($sectionOPT -and $ligne -match '^PL=') {
+        if ($PLExiste) { Log "$sectionOPT : doublon '$ligne' supprimé"; continue }
+        $PLExiste = $true
+        if ($dansListe -and $ligne -ne 'PL=1') { Log "$sectionOPT : '$ligne' remplacé par PL=1"; $ligne = 'PL=1' }
+    }
     $resultat += $ligne
 }
 if ($sectionOPT -and -not $PLExiste) { $resultat += $PL; Log "$sectionOPT : $PL ajouté" }
-elseif ($sectionOPT) { Log "$sectionOPT : PL déjà présent, rien modifié" }
 
 # ### 3. Écriture #############
 Set-Content $ini $resultat
