@@ -10,47 +10,51 @@ function Log($message) {
     Add-Content $log "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $message"
 }
 
-function AjouterPL {
-    $pos = $resultat.Count
-    while ($pos -gt 0 -and $resultat[$pos - 1].Trim() -eq '') { $pos-- }
-    $resultat.Insert($pos, $PL)
-    if (-not $ancienPL) { Log "$sectionOPT : $PL ajouté" }
-    elseif ($ancienPL -ne $PL) { Log "$sectionOPT : '$ancienPL' remplacé par $PL" }
+function TraiterBloc($bloc) {
+    if ($bloc.Count -eq 0) { return }
+    $nom = "$($bloc[0])".Trim()
+    if ($nom -notmatch '^\[OPT') { return $bloc }
+
+    $terminalID = ''
+    foreach ($l in $bloc) { if ($l -match '^\s*TERMINAL_ID\s*=\s*(.*?)\s*$') { $terminalID = $matches[1] } }
+
+    if ($terminalIDs -notcontains $terminalID) {
+        Log "$nom : TERMINAL_ID $terminalID absent de la liste, rien modifié"
+        return $bloc
+    }
+
+    $anciensPL = @($bloc | Where-Object { $_ -match '^\s*PL\s*=' })
+    $lignes    = New-Object System.Collections.Generic.List[string]
+    $bloc | Where-Object { $_ -notmatch '^\s*PL\s*=' } | ForEach-Object { $lignes.Add($_) }
+
+    $pos = $lignes.Count
+    while ($pos -gt 1 -and $lignes[$pos - 1].Trim() -eq '') { $pos-- }
+    $lignes.Insert($pos, 'PL=1')
+
+    if ($anciensPL.Count -eq 0) { Log "$nom : TERMINAL_ID $terminalID -> PL=1 ajouté" }
+    elseif ($anciensPL.Count -gt 1 -or $anciensPL[0].Trim() -ne 'PL=1') { Log "$nom : TERMINAL_ID $terminalID -> '$($anciensPL -join ', ')' remplacé par PL=1" }
+    return $lignes
 }
 
 try {
-    $PCs       = Get-Content $liste | ForEach-Object { $_.Trim() }
-    $dansListe = $PCs -contains $env:COMPUTERNAME
-    $PL        = if ($dansListe) { 'PL=1' } else { 'PL=0' }
-    Log "Début - PC $env:COMPUTERNAME -> $PL"
+    $terminalIDs = Get-Content $liste | ForEach-Object { $_.Trim() } | Where-Object { $_ }
+    Log "Début - $($terminalIDs.Count) TERMINAL_ID dans la liste"
 
 #############  2. Traitement #############
-    $lignes     = Get-Content $ini
-    $resultat   = New-Object System.Collections.Generic.List[string]
-    $sectionOPT = ''
-    $ancienPL   = ''
-    $nbOPT      = 0
-    Log "$($lignes.Count) lignes lues dans $ini"
+    $resultat = @()
+    $bloc     = @()
 
-    foreach ($ligne in $lignes) {
+    foreach ($ligne in Get-Content $ini) {
         if ($ligne -match '^\s*\[') {
-            if ($sectionOPT) { AjouterPL }
-            $sectionOPT = if ($ligne -match '^\s*\[OPT') { $ligne.Trim() } else { '' }
-            if ($sectionOPT) { $nbOPT++ }
-            $ancienPL   = ''
+            $resultat += @(TraiterBloc $bloc)
+            $bloc = @()
         }
-        elseif ($sectionOPT -and $ligne -match '^\s*PL\s*=') {
-            if ($ancienPL) { Log "$sectionOPT : doublon '$ligne' supprimé" }
-            else { $ancienPL = $ligne.Trim() }
-            continue
-        }
-        $resultat.Add($ligne)
+        $bloc += $ligne
     }
-    if ($sectionOPT) { AjouterPL }
-    Log "$nbOPT section(s) OPT trouvée(s)"
+    $resultat += @(TraiterBloc $bloc)
 
 #############  3. Écriture #############
-    Set-Content $ini $resultat.ToArray()
+    Set-Content $ini $resultat
     Log "Fin"
 }
 catch {
