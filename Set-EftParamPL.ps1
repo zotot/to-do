@@ -18,10 +18,7 @@ function TraiterBloc($bloc) {
     $terminalID = ''
     foreach ($l in $bloc) { if ($l -match '^\s*TERMINAL_ID\s*=\s*(.*?)\s*$') { $terminalID = $matches[1] } }
 
-    if ($terminalIDs -notcontains $terminalID) {
-        Log "$nom : TERMINAL_ID $terminalID absent de la liste, rien modifié"
-        return $bloc
-    }
+    $PL = if ($terminalIDs -contains $terminalID) { 'PL=1' } else { 'PL=0' }
 
     $anciensPL = @($bloc | Where-Object { $_ -match '^\s*PL\s*=' })
     $lignes    = New-Object System.Collections.Generic.List[string]
@@ -29,10 +26,11 @@ function TraiterBloc($bloc) {
 
     $pos = $lignes.Count
     while ($pos -gt 1 -and $lignes[$pos - 1].Trim() -eq '') { $pos-- }
-    $lignes.Insert($pos, 'PL=1')
+    $lignes.Insert($pos, $PL)
 
-    if ($anciensPL.Count -eq 0) { Log "$nom : TERMINAL_ID $terminalID -> PL=1 ajouté" }
-    elseif ($anciensPL.Count -gt 1 -or $anciensPL[0].Trim() -ne 'PL=1') { Log "$nom : TERMINAL_ID $terminalID -> '$($anciensPL -join ', ')' remplacé par PL=1" }
+    if ($anciensPL.Count -eq 0) { Log "$nom : TERMINAL_ID $terminalID -> $PL ajouté" }
+    elseif ($anciensPL.Count -gt 1 -or $anciensPL[0].Trim() -ne $PL) { Log "$nom : TERMINAL_ID $terminalID -> '$($anciensPL -join ', ')' remplacé par $PL" }
+    else { Log "$nom : TERMINAL_ID $terminalID -> $PL déjà présent" }
     return $lignes
 }
 
