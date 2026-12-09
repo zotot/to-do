@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $ini   = 'C:\DAC\APL3\eftparam.ini'
 $liste = 'D:\Osiris\packages\lafonapl3\POS_Liste.txt'
-$log   = 'D:\Osiris\logs\package\lafonapl3\EftParamPL.log'
+$log   = 'D:\Osiris\logs\packages\lafonapl3\EftParamPL.log'
 
 New-Item -ItemType Directory -Path (Split-Path $log) -Force | Out-Null
 
