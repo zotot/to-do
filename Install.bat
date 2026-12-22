@@ -163,7 +163,10 @@ echo Installation de la mise à jour en cours... >> %LOGFILE% 2>&1
 echo Installation de %msu%... >> %LOGFILE% 2>&1
 start "" /wait wusa.exe "%folder_KB%\%msu%" /quiet /norestart
 set "RC=!ERRORLEVEL!"
-echo Code retour wusa : !RC! >> %LOGFILE% 2>&1
+call :WUSA_RESULT !RC!
+echo Code retour wusa : !RC! - !RCMSG! >> %LOGFILE% 2>&1
+if "!RCOK!"=="1" GOTO SUCCEED
+GOTO INSTALL_ERROR
 
 :SUCCEED
 ECHO Setting up Version Key >> %LOGFILE% 2>&1
@@ -173,6 +176,14 @@ REG ADD "HKLM\SOFTWARE\Osiris\Software\%PACKAGENAME%" /v PackageInstallStatus /t
 
 call powershell -ExecutionPolicy Bypass -File "%folder_KB%\%ps1script%" >> %LOGFILE% 2>&1
 
+GOTO END
+
+:INSTALL_ERROR
+echo ERREUR : echec de l'installation de %msu% ^(code !RC! - !RCMSG!^) >> %LOGFILE% 2>&1
+ECHO Setting up Version Key >> %LOGFILE% 2>&1
+REG ADD "HKLM\SOFTWARE\Osiris\Software\%PACKAGENAME%" /v Version /t REG_SZ /d "InstallError" /f %REGOPT% >> %LOGFILE% 2>&1
+REG ADD "HKLM\SOFTWARE\Osiris\Software\%PackageName%" /v PackageInstallTime /t Reg_sz /d %NOW% %REGOPT% /f >> %LOGFILE% 2>&1
+REG ADD "HKLM\SOFTWARE\Osiris\Software\%PACKAGENAME%" /v PackageInstallStatus /t REG_SZ /d "!RC!" /f %REGOPT% >> %LOGFILE% 2>&1
 GOTO END
 
 :Prerequis
@@ -187,3 +198,26 @@ echo %DATE% - %TIME% : >> %LOGFILE% 2>&1
 ECHO Installation finished >> %LOGFILE% 2>&1
 REM ######################################################################################################
 Exit
+
+REM ######################################################################################################
+REM # Gestionnaire des codes retour wusa
+REM #   Entree : %1 = code retour
+REM #   Sortie : RCOK = 1 si succes, 0 sinon / RCMSG = libelle du code
+REM ######################################################################################################
+:WUSA_RESULT
+set "RCOK=0"
+set "RCMSG=Code inconnu"
+if "%~1"=="0"           (set "RCOK=1" & set "RCMSG=Installation reussie")
+if "%~1"=="3010"        (set "RCOK=1" & set "RCMSG=Installation reussie, redemarrage requis")
+if "%~1"=="1641"        (set "RCOK=1" & set "RCMSG=Installation reussie, redemarrage lance")
+if "%~1"=="2359302"     (set "RCOK=1" & set "RCMSG=Mise a jour deja installee - 0x00240006")
+if "%~1"=="-2145124329" (set "RCMSG=Mise a jour non applicable sur ce systeme - 0x80240017")
+if "%~1"=="-2146498530" (set "RCMSG=Paquet non applicable - 0x800F081E")
+if "%~1"=="-2145124330" (set "RCMSG=Une autre installation est en cours - 0x80240016")
+if "%~1"=="1618"        (set "RCMSG=Une autre installation est en cours")
+if "%~1"=="-2145124341" (set "RCMSG=Operation annulee - 0x8024000B")
+if "%~1"=="5"           (set "RCMSG=Acces refuse")
+if "%~1"=="-2147024891" (set "RCMSG=Acces refuse - 0x80070005")
+if "%~1"=="-2147024894" (set "RCMSG=Fichier introuvable - 0x80070002")
+if "%~1"=="87"          (set "RCMSG=Parametre incorrect")
+goto :eof
