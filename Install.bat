@@ -180,50 +180,11 @@ if "!RC!"=="3010"        echo =^> Installation reussie, redemarrage requis >> %L
 if "!RC!"=="2359302"     echo =^> Mise a jour deja installee >> %LOGFILE% 2>&1
 if "!RC!"=="-2145124329" echo =^> Mise a jour non applicable sur ce systeme >> %LOGFILE% 2>&1
 
-timeout /t 20 /nobreak >nul
-
-REM ######################################################################################################
-REM Verification via le registre (Component Based Servicing + cle .NET Updates)
-REM ######################################################################################################
+REM Statut : 4 si wusa indique installe (0), deja installe (2359302) ou redemarrage requis (3010), sinon 0
 set "KB_installed=0"
-set "KB_pending=0"
-set "CBSKEY=HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\Packages"
-set "NETUPDKEY=HKLM\SOFTWARE\Microsoft\Updates"
-
-echo %DATE% - %TIME% : Check de la mise a jour %KB% via le registre >> %LOGFILE% 2>&1
-
-REM 1) Paquets CBS : Package_for_KB5137289~... avec CurrentState
-REM    0x70 = installe, 0x80 = installe permanent, 0x60 = en attente de redemarrage
-for /f "delims=" %%K in ('reg query "%CBSKEY%" /f "%KB%" /k %REGOPT% 2^>nul ^| findstr /i /c:"Package_for_%KB%"') do (
-    for /f "tokens=3" %%S in ('reg query "%%K" /v CurrentState %REGOPT% 2^>nul ^| findstr /i "CurrentState"') do (
-        echo Paquet CBS trouve : %%~nxK - CurrentState=%%S >> %LOGFILE% 2>&1
-        if /i "%%S"=="0x70" set "KB_installed=4"
-        if /i "%%S"=="0x80" set "KB_installed=4"
-        if /i "%%S"=="0x60" set "KB_pending=1"
-    )
-)
-
-REM 2) Repli : ancienne cle .NET Updates (HKLM\SOFTWARE\Microsoft\Updates\Microsoft .NET Framework 4.8\...)
-if "!KB_installed!"=="0" (
-    reg query "%NETUPDKEY%" /s /f "%KB%" /k %REGOPT% 2>nul | findstr /i /c:"%KB%" >nul
-    if !ERRORLEVEL! EQU 0 (
-        echo %KB% trouve sous %NETUPDKEY% >> %LOGFILE% 2>&1
-        set "KB_installed=4"
-    )
-)
-
-REM Version .NET installee (pour info)
-for /f "tokens=3" %%R in ('reg query "HKLM\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" /v Release %REGOPT% 2^>nul ^| findstr /i "Release"') do (
-    echo .NET Framework 4.x Release = %%R >> %LOGFILE% 2>&1
-)
-
-if "!KB_installed!"=="4" (
-    echo La mise a jour %KB% est installee sur ce systeme. >> %LOGFILE% 2>&1
-) else if "!KB_pending!"=="1" (
-    echo La mise a jour %KB% est en attente de redemarrage. >> %LOGFILE% 2>&1
-) else (
-    echo La mise a jour %KB% n'est pas installee sur ce systeme. >> %LOGFILE% 2>&1
-)
+if "!RC!"=="0"       set "KB_installed=4"
+if "!RC!"=="2359302" set "KB_installed=4"
+if "!RC!"=="3010"    set "KB_installed=4"
 
 :SUCCEED
 ECHO Setting up Version Key >> %LOGFILE% 2>&1
