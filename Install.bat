@@ -7,21 +7,15 @@ REM #	author:			OSIRIS TEAM
 REM #	version:		1000
 REM #	Release:		Update
 REM #	date:			2026, 30th of September
-REM #	description:	This script performs to install Dotnet (KB5137289 - NDP 4.8)
+REM #	description:	This script performs to install Dotnet
 REM #
 REM ######################################################################################################
 
 SET VERSION=1000
 SET PACKAGENAME=Dotnet
-
-REM Horodatage du log (les espaces avant 10h sont remplaces par des 0)
-SET "TS=%date:~0,2%-%date:~3,2%-%date:~6,4%_%time:~0,2%-%time:~3,2%-%time:~6,2%"
-SET "TS=%TS: =0%"
-SET LOGFILE="D:\OSIRIS\LOGS\PACKAGES\%PACKAGENAME%\Install_%TS%.txt"
-
-IF NOT EXIST "D:\OSIRIS\LOGS\PACKAGES\%PACKAGENAME%\" MD "D:\OSIRIS\LOGS\PACKAGES\%PACKAGENAME%\"
-IF NOT EXIST "D:\OSIRIS\PACKAGES\%PACKAGENAME%\" MD "D:\OSIRIS\PACKAGES\%PACKAGENAME%\"
-
+SET LOGFILE="D:\OSIRIS\LOGS\PACKAGES\%PACKAGENAME%\Install_%date:~0,2%-%date:~3,2%-%date:~6,4%_%time:~0,2%-%time:~3,2%-%time:~6,2%.txt"
+IF NOT EXIST D:\OSIRIS\LOGS\PACKAGES\%PACKAGENAME%\ MD D:\OSIRIS\LOGS\PACKAGES\%PACKAGENAME%\
+IF NOT EXIST D:\OSIRIS\PACKAGES\%PACKAGENAME%\ MD D:\OSIRIS\PACKAGES\%PACKAGENAME%\
 SET "NOW=%DATE%_%TIME:~0,5%"
 SET "NOW=%NOW: =0%"
 SET REGOPT=/reg:64
@@ -38,8 +32,11 @@ IF %NB% GEQ 1 (
     EXIT
 )
 
+IF NOT EXIST D:\OSIRIS\LOGS\PACKAGES\%PACKAGENAME%\ MD D:\OSIRIS\LOGS\PACKAGES\%PACKAGENAME%\
+IF NOT EXIST D:\OSIRIS\PACKAGES\%PACKAGENAME%\ MD D:\OSIRIS\PACKAGES\%PACKAGENAME%\
+
 D:
-CD /D "D:\Osiris\Packages\%PACKAGENAME%"
+CD D:\Osiris\Packages\%PACKAGENAME%
 
 REM ################################################
 REM START Update
@@ -48,39 +45,30 @@ ECHO INSTALL %PACKAGENAME% VERSION %VERSION% STARTED ON %DATE% - %TIME% >> %LOGF
 ECHO No other instance of %SCRIPTPATH% running >> %LOGFILE% 2>&1
 
 REM #########################################################
-REM Getting current architecture (OS reel, meme si cmd est en 32 bits)
+REM Getting current architecture
 REM #########################################################
 
-ECHO Processor Architecture : %PROCESSOR_ARCHITECTURE% / W6432 : %PROCESSOR_ARCHITEW6432% >> %LOGFILE% 2>&1
-IF /I "%PROCESSOR_ARCHITEW6432%" EQU "AMD64" GOTO X64_FROM_X86
+ECHO Processor Architecture : %PROCESSOR_ARCHITECTURE% >> %LOGFILE% 2>&1
 IF /I "%PROCESSOR_ARCHITECTURE%" EQU "AMD64" GOTO X64_ARCHITECTURE
 IF /I "%PROCESSOR_ARCHITECTURE%" EQU "x86" GOTO X86_ARCHITECTURE
 GOTO UNKNOWN_ARCHITECTURE
 
 :X64_ARCHITECTURE
-ECHO X64 Architecture detected (64-bit process) >> %LOGFILE% 2>&1
-SET "SYSDIR=%SystemRoot%\System32"
-GOTO SET_BINARIES
-
-:X64_FROM_X86
-ECHO X64 Architecture detected (32-bit process, using SysNative) >> %LOGFILE% 2>&1
-SET "SYSDIR=%SystemRoot%\SysNative"
-GOTO SET_BINARIES
+ECHO X64 Architecture detected >> %LOGFILE% 2>&1
+ECHO Powershell binary set to C:\Windows\System32\WindowsPowershell\V1.0\Powershell.exe >> %LOGFILE% 2>&1
+SET POWERSHELLBIN=C:\Windows\System32\WindowsPowershell\V1.0\Powershell.exe
+GOTO CURRENTUSER_DEF
 
 :X86_ARCHITECTURE
 ECHO X86 Architecture detected >> %LOGFILE% 2>&1
-ECHO ERROR: KB5137289 is an x64 package, unable to install on x86 OS >> %LOGFILE% 2>&1
-GOTO END
+ECHO Powershell binary set to C:\Windows\SysNative\WindowsPowershell\V1.0\Powershell.exe >> %LOGFILE% 2>&1
+SET POWERSHELLBIN=C:\Windows\SysNative\WindowsPowershell\V1.0\Powershell.exe
+GOTO CURRENTUSER_DEF
 
 :UNKNOWN_ARCHITECTURE
 ECHO Architecture is Unknown >> %LOGFILE% 2>&1
-ECHO Unable to start that package from unknown architecture >> %LOGFILE% 2>&1
+ECHO Unable to start that package from unknown architecture  >> %LOGFILE% 2>&1
 GOTO END
-
-:SET_BINARIES
-SET "POWERSHELLBIN=%SYSDIR%\WindowsPowerShell\v1.0\powershell.exe"
-SET "WUSABIN=%SYSDIR%\wusa.exe"
-ECHO Powershell binary set to %POWERSHELLBIN% >> %LOGFILE% 2>&1
 
 REM ################################################
 REM Managing current user context
@@ -99,18 +87,18 @@ GOTO GOAHEAD_IN_ADMIN
 :CASHIER_SESSION
 ECHO Cashier session detected >> %LOGFILE% 2>&1
 ECHO Starting batch with Admin rights >> %LOGFILE% 2>&1
-ECHO Running %POWERSHELLBIN% -file D:\Osiris\Software\SiteAssist\site\backend\ps\WINDOWS_StartCmdAsAdmin-Minimize.ps1 "%~f0" >> %LOGFILE% 2>&1
-"%POWERSHELLBIN%" -ExecutionPolicy Bypass -file D:\Osiris\Software\SiteAssist\site\backend\ps\WINDOWS_StartCmdAsAdmin-Minimize.ps1 "%~f0"
+ECHO Running %POWERSHELLBIN% -file D:\Osiris\Software\SiteAssist\site\backend\ps\WINDOWS_StartCmdAsAdmin-Minimize.ps1 %0 >> %LOGFILE% 2>&1
+%POWERSHELLBIN% -file D:\Osiris\Software\SiteAssist\site\backend\ps\WINDOWS_StartCmdAsAdmin-Minimize.ps1 "%0"
 EXIT
 
 :LOCALSYSTEM_SESSION
 ECHO LocalSystem session detected >> %LOGFILE% 2>&1
-ECHO Unable to start that package from localSystem >> %LOGFILE% 2>&1
+ECHO Unable to start that package from localSystem  >> %LOGFILE% 2>&1
 GOTO END
 
 :UNKNOWN_SESSION
 ECHO ERROR: Unknown session detected >> %LOGFILE% 2>&1
-ECHO Unable to start that package from unknown session >> %LOGFILE% 2>&1
+ECHO Unable to start that package from unknown session  >> %LOGFILE% 2>&1
 GOTO END
 
 :GOAHEAD_IN_ADMIN
@@ -120,9 +108,15 @@ REM ############################################################################
 REM # Installation package script
 REM ######################################################################################################
 
+D:
+CD D:\Osiris\Packages\%PACKAGENAME%\Sources
+
+REM ######################################################################################################
+echo %DATE% - %TIME% : >> %LOGFILE% 2>&1
+REM ######################################################################################################
+
 setlocal enabledelayedexpansion
 
-set "KB=KB5137289"
 set "msu=windows10.0-kb5137289-x64-ndp48_5d3b4f017d57280abb45c0854871a2cf447a75b4.msu"
 set "install=install.bat"
 set "ps1script=KbToReg.ps1"
@@ -130,13 +124,10 @@ set "Posupdate=Posupdate.bat"
 
 set "folder_KB=D:\Osiris\Packages\%PACKAGENAME%\Sources"
 
-if not exist "%folder_KB%\" GOTO Prerequis
-CD /D "%folder_KB%"
-
-echo %DATE% - %TIME% : >> %LOGFILE% 2>&1
-
-REM Liste des fichiers/dossiers a garder
+REM Liste des fichiers/dossiers à garder
 set KEEP="%install%" "%ps1script%" "%Posupdate%" "%msu%"
+
+if not exist "%folder_KB%" GOTO Prerequis
 
 echo Suppression des anciens fichiers et dossiers KB >> %LOGFILE% 2>&1
 echo Contenu de %folder_KB% avant nettoyage : >> %LOGFILE% 2>&1
@@ -150,7 +141,7 @@ for /f "usebackq delims=" %%F in (`dir /b /a:-d "%folder_KB%"`) do (
     )
     if not defined OK (
         echo Suppression fichier : %%F >> %LOGFILE% 2>&1
-        del /f /q "%folder_KB%\%%F" >> %LOGFILE% 2>&1
+        del /q "%folder_KB%\%%F" >> %LOGFILE% 2>&1
     )
 )
 
@@ -168,42 +159,27 @@ for /f "usebackq delims=" %%D in (`dir /b /a:d "%folder_KB%"`) do (
 
 IF NOT EXIST "%folder_KB%\%msu%" GOTO Prerequis
 
-REM ######################################################################################################
-REM Installation
-REM ######################################################################################################
-echo %DATE% - %TIME% : Installation de %msu% >> %LOGFILE% 2>&1
-start "" /wait "%WUSABIN%" "%folder_KB%\%msu%" /quiet /norestart
+echo Installation de la mise à jour en cours... >> %LOGFILE% 2>&1
+echo Installation de %msu%... >> %LOGFILE% 2>&1
+start "" /wait wusa.exe "%folder_KB%\%msu%" /quiet /norestart
 set "RC=!ERRORLEVEL!"
 echo Code retour wusa : !RC! >> %LOGFILE% 2>&1
-if "!RC!"=="0"           echo =^> Installation reussie >> %LOGFILE% 2>&1
-if "!RC!"=="3010"        echo =^> Installation reussie, redemarrage requis >> %LOGFILE% 2>&1
-if "!RC!"=="2359302"     echo =^> Mise a jour deja installee >> %LOGFILE% 2>&1
-if "!RC!"=="-2145124329" echo =^> Mise a jour non applicable sur ce systeme >> %LOGFILE% 2>&1
-
-REM Statut : 4 si wusa indique installe (0), deja installe (2359302) ou redemarrage requis (3010), sinon 0
-set "KB_installed=0"
-if "!RC!"=="0"       set "KB_installed=4"
-if "!RC!"=="2359302" set "KB_installed=4"
-if "!RC!"=="3010"    set "KB_installed=4"
 
 :SUCCEED
 ECHO Setting up Version Key >> %LOGFILE% 2>&1
-REG ADD "HKLM\SOFTWARE\Osiris\Software\%PACKAGENAME%" /v Version /t REG_SZ /d "%VERSION%" /f %REGOPT% >> %LOGFILE% 2>&1
-REG ADD "HKLM\SOFTWARE\Osiris\Software\%PACKAGENAME%" /v PackageInstallTime /t REG_SZ /d "%NOW%" /f %REGOPT% >> %LOGFILE% 2>&1
-REG ADD "HKLM\SOFTWARE\Osiris\Software\%PACKAGENAME%" /v PackageInstallStatus /t REG_SZ /d "!KB_installed!" /f %REGOPT% >> %LOGFILE% 2>&1
+REG ADD "HKLM\SOFTWARE\Osiris\Software\%PACKAGENAME%" /v Version /t REG_SZ /d %VERSION% /f %REGOPT% >> %LOGFILE% 2>&1
+REG ADD "HKLM\SOFTWARE\Osiris\Software\%PackageName%" /v PackageInstallTime /t Reg_sz /d %NOW% %REGOPT% /f >> %LOGFILE% 2>&1
+REG ADD "HKLM\SOFTWARE\Osiris\Software\%PACKAGENAME%" /v PackageInstallStatus /t REG_SZ /d "!RC!" /f %REGOPT% >> %LOGFILE% 2>&1
 
-if exist "%folder_KB%\%ps1script%" (
-    "%POWERSHELLBIN%" -NoProfile -ExecutionPolicy Bypass -File "%folder_KB%\%ps1script%" >> %LOGFILE% 2>&1
-    echo Code retour KbToReg : !ERRORLEVEL! >> %LOGFILE% 2>&1
-)
+call powershell -ExecutionPolicy Bypass -File "%folder_KB%\%ps1script%" >> %LOGFILE% 2>&1
 
 GOTO END
 
 :Prerequis
-echo Fichier %msu% ou dossier %folder_KB% introuvable >> %LOGFILE% 2>&1
+echo Fichier MSU ou dossier introuvable dans %folder_KB% >> %LOGFILE% 2>&1
 ECHO Setting up Version Key >> %LOGFILE% 2>&1
 REG ADD "HKLM\SOFTWARE\Osiris\Software\%PACKAGENAME%" /v Version /t REG_SZ /d "PrerequisError" /f %REGOPT% >> %LOGFILE% 2>&1
-REG ADD "HKLM\SOFTWARE\Osiris\Software\%PACKAGENAME%" /v PackageInstallTime /t REG_SZ /d "%NOW%" /f %REGOPT% >> %LOGFILE% 2>&1
+REG ADD "HKLM\SOFTWARE\Osiris\Software\%PackageName%" /v PackageInstallTime /t Reg_sz /d %NOW% %REGOPT% /f >> %LOGFILE% 2>&1
 GOTO END
 
 :END
