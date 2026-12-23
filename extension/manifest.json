@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "PrixEurope – comparateur et historique Amazon",
   "short_name": "PrixEurope",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Compare le prix d'un produit entre les Amazon européens et suit son évolution, à la hausse comme à la baisse.",
   "icons": { "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_title": "Mes produits suivis" },

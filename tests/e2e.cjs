@@ -77,6 +77,11 @@ const shots = process.env.SHOTS;
     assert.deepEqual([by.es.status, by.be.status, by.nl.status], ["unavailable", "missing", "captcha"]);
     assert.equal(v.current, 169.9);
 
+    // Dès le premier relevé, la courbe est visible (et pas un trait de longueur nulle au bord droit)
+    if (shots) await dash.screenshot({ path: `${shots}/premier-releve.png`, fullPage: true });
+    const width = await dash.locator(".chart svg path").first().evaluate((p) => p.getBBox().width);
+    assert.ok(width > 100, `courbe invisible : ${width} px`);
+
     // Le pays qui demande un captcha est mis en pause
     const nl = hits["www.amazon.nl"];
     await call("refresh", { asin: B });
@@ -103,6 +108,15 @@ const shots = process.env.SHOTS;
     const de = v.offers.find((o) => o.store === "de");
     assert.deepEqual([de.status, de.eur, v.series.de.length], ["error", 189.9, 3]);
     broken.clear();
+
+    // Le tableau de bord resté ouvert suit les relevés faits en arrière-plan, sans rechargement
+    world["www.amazon.de"] = () => form(120, "EUR");
+    await call("refresh", { asin: A, force: true });
+    await dash.locator(".headline b", { hasText: "120,00" }).waitFor({ timeout: 5000 });
+    world["www.amazon.de"] = () => form(189.9, "EUR");
+    await dash.getByRole("button", { name: "Tout actualiser" }).click();
+    await dash.getByText("Tous les prix suivis sont à jour.").waitFor();
+    await dash.locator(".headline b", { hasText: "174,00" }).waitFor({ timeout: 5000 });
 
     // Relevé automatique : l'alarme traite le produit en retard
     await sw.evaluate(async (k) => {

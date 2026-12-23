@@ -129,7 +129,7 @@ async function buildView(asin) {
   const best = bestSeries(Object.values(series));
   const { history, offers: _, ...product } = p;
   return {
-    ...product, now, offers, series, best,
+    ...product, now, nextAt: p.checkedAt + settings.interval * HOUR, offers, series, best,
     current: best.at(-1)?.[1] ?? null,
     stats: stats(best, now),
     changes: { d7: change(best, 7, now), d30: change(best, 30, now), d90: change(best, 90, now) },
@@ -182,7 +182,13 @@ async function tick() {
     .sort((a, b) => a.checkedAt - b.checkedAt)[0];
   if (due) await refresh(due.asin, { gentle: true });
 }
-chrome.alarms.get("tick").then((a) => a || chrome.alarms.create("tick", { periodInMinutes: 5, delayInMinutes: 1 }));
+const schedule = async () => {
+  if (!await chrome.alarms.get("tick")) await chrome.alarms.create("tick", { periodInMinutes: 5, delayInMinutes: 1 });
+};
+schedule();
+// Sans ces deux écouteurs, rien ne réveille l'extension au démarrage si le navigateur a oublié l'alarme.
+chrome.runtime.onStartup.addListener(schedule);
+chrome.runtime.onInstalled.addListener(schedule);
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === "tick") return tick(); });
 chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: chrome.runtime.getURL("src/dashboard.html") }));
 

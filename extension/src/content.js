@@ -1,5 +1,5 @@
 (() => {
-  const { h, send, euros, productView } = PX;
+  const { h, send, euros, productView, onProductChange } = PX;
   const RE = /\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})(?=[/?#]|$)/i;
   let asin = null, host = null, open = true, ctx = { narrow: true }, view = null, message = "";
 
@@ -62,6 +62,15 @@
     if (!host) mount();
     load(id);
   }
+
+  onProductChange(async (asins) => {
+    const id = asin;
+    if (!id || !asins.includes(id)) return;
+    const next = await send("view", { asin: id }).catch(() => null);
+    // Ne pas redessiner sous les doigts de quelqu'un qui saisit un prix cible.
+    if (!next || asin !== id || app.getRootNode().activeElement?.matches("input, select")) return;
+    view = next; render();
+  });
 
   chrome.storage.local.get("panelOpen").then((s) => {
     open = s.panelOpen ?? true;

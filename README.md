@@ -4,7 +4,7 @@ Extension de navigateur à usage personnel. Elle compare le prix d'un produit en
 
 - **Sur une page produit Amazon** : un panneau classe les pays du moins cher au plus cher, livraison comprise quand Amazon l'affiche.
 - **Historique** : courbe sur 30 jours, 90 jours, 1 an ou tout, plus bas, moyenne, plus haut, et journal de chaque changement.
-- **Suivi** : relevé automatique toutes les 12 h (réglable) et notification en cas de baisse, de hausse ou de prix cible atteint.
+- **Suivi** (bouton « Suivre ce prix ») : relevé automatique toutes les 12 h (réglable) et notification en cas de baisse, de hausse ou de prix cible atteint.
 - **Tableau de bord** : un clic sur l'icône de l'extension.
 
 Pays : France, Allemagne, Italie, Espagne, Belgique et Pays-Bas par défaut. Irlande, Royaume-Uni, Pologne et Suède s'activent dans les réglages.

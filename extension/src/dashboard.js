@@ -1,4 +1,4 @@
-const { h, send, euros, delta, spark, productView } = PX;
+const { h, send, euros, delta, spark, productView, onProductChange } = PX;
 const $ = (id) => document.getElementById(id);
 const FILTERS = {
   tracked: ["Suivis", (v) => v.tracked],
@@ -102,6 +102,25 @@ async function renderSettings() {
     h("button", { type: "button", onclick: () => file.click() }, "Restaurer"), file));
   $("form").replaceChildren(form);
 }
+
+$("refresh").addEventListener("click", async (e) => {
+  const button = e.currentTarget;
+  const list = products.filter((v) => v.tracked);
+  button.disabled = true;
+  let n = 0;
+  try {
+    for (const v of list) {
+      status(`Relevé ${++n} sur ${list.length}…`);
+      await send("refresh", { asin: v.asin, force: true });
+    }
+    status(list.length ? "Tous les prix suivis sont à jour." : "Aucun produit suivi à actualiser.");
+  } catch (err) { status(err.message); }
+  button.disabled = false;
+});
+
+onProductChange(() => {
+  if (!$("list").contains(document.activeElement) || !document.activeElement.matches("input, select")) load().catch((e) => status(e.message));
+});
 
 load().catch((e) => status(e.message));
 renderSettings();

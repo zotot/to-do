@@ -4,6 +4,7 @@ globalThis.PX = (() => {
   const euros = (n) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(n);
   const money = (n, c) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: c }).format(n);
   const date = (t, o = { day: "numeric", month: "short", year: "numeric" }) => new Date(t).toLocaleDateString("fr-FR", o);
+  const moment = (t) => new Date(t).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
   const STATUS = {
     unavailable: "Pas d'offre neuve", used: "Occasion seulement", missing: "Non vendu ici",
     variant: "Autre variante", captcha: "Vérification Amazon", error: "Lecture impossible", pending: "Pas encore relevé",
@@ -77,8 +78,13 @@ globalThis.PX = (() => {
     const W = narrow ? 350 : 560, H = 210, L = 58, R = 10, T = 10, B = 24;
     const starts = lines.flatMap((l) => l.series.slice(0, 1).map((p) => p[0]));
     if (!starts.length) return h("p", { class: "muted" }, "Aucun prix relevé pour l'instant.");
-    const from = Math.min(now - 3_600_000, Math.max(now - days * DAY, Math.min(...starts)));
-    const data = lines.map((l) => ({ ...l, pts: clip(l.series, from, now) }));
+    // Le tracé commence au premier relevé, même récent : sinon la courbe serait un point collé au bord droit.
+    const from = Math.min(now - 60_000, Math.max(now - days * DAY, Math.min(...starts)));
+    const data = lines.map((l) => {
+      const pts = clip(l.series, from, now);
+      if (pts.length && now - pts[0][0] < 60_000) pts[0] = [from, pts[0][1]];
+      return { ...l, pts };
+    });
     const vals = data.flatMap((l) => l.pts.map((p) => p[1])).filter((v) => v !== null);
     if (!vals.length) return h("p", { class: "muted" }, "Aucun prix sur cette période.");
     const pad = Math.max((Math.max(...vals) - Math.min(...vals)) * 0.12, Math.max(...vals) * 0.02);
@@ -101,6 +107,7 @@ globalThis.PX = (() => {
     }),
     [0, 0.5, 1].map((k) => h("text", { x: L + k * (W - L - R), y: H - 6, "text-anchor": ["start", "middle", "end"][k * 2] }, label(from + k * (now - from)))),
     [...data].reverse().map((l) => h("path", { d: stepPath(l.pts, x, y, now), fill: "none", stroke: l.color, "stroke-width": 2, "stroke-linejoin": "round" })),
+    data.map((l) => { const p = l.pts.at(-1); return p && p[1] !== null && h("circle", { cx: W - R, cy: y(p[1]), r: 4, fill: l.color, stroke: "var(--surface)", "stroke-width": 2 }); }),
     cross);
 
     let at = now;
@@ -136,6 +143,7 @@ globalThis.PX = (() => {
   function verdict(v) {
     const s = v.stats;
     if (!s || v.current === null) return "Aucune offre neuve trouvée pour le moment.";
+    if (v.best.length === 1 && v.now - s.since < DAY) return "Premier relevé : l'évolution apparaîtra dès qu'un prix changera.";
     if (s.min.price === s.max.price) return `Prix inchangé depuis le premier relevé, le ${date(s.since)}.`;
     if (v.current <= s.min.price) return `C'est le prix le plus bas relevé depuis le ${date(s.since)}.`;
     return `${euros(v.current - s.min.price)} de plus que le plus bas relevé (${euros(s.min.price)}, le ${date(s.min.at)}).`;
@@ -179,6 +187,15 @@ globalThis.PX = (() => {
           v.changes.d30 && h("span", { class: "muted" }, v.now - v.changes.d30.since < 29 * DAY ? `depuis le ${date(v.changes.d30.since)}` : "sur 30 jours")),
         h("p", { class: "verdict muted" }, cheapest && `Meilleur prix hors livraison, chez Amazon ${cheapest.name}. `, verdict(v)),
 
+        h("div", { class: "bar" },
+          h("div", { class: "ranges", role: "group", "aria-label": "Période" }, [[30, "30 j"], [90, "90 j"], [365, "1 an"], [36500, "Tout"]].map(([d, l]) =>
+            h("button", { type: "button", "aria-pressed": String(ctx.days === d), onclick: () => { ctx.days = d; redraw(); } }, l))),
+          h("select", { "aria-label": "Comparer avec un pays", onchange: (e) => { ctx.store = e.target.value; redraw(); } },
+            h("option", { value: "" }, "Comparer à…"),
+            v.offers.filter((o) => v.series[o.store].length).map((o) => h("option", { value: o.store, selected: o.store === ctx.store }, `${o.flag} ${o.name}`)))),
+        chart(lines, ctx.days, v.now, ctx.narrow || innerWidth < 600),
+        h("p", { class: "muted" }, "Courbe et alertes : prix du produit, hors livraison."),
+
         h("table", { class: "offers", "aria-label": "Prix par pays" }, h("tbody", {}, v.offers.map((o) => {
           const best = priced.length > 1 && o === priced[0];
           return h("tr", { class: best ? "best" : "" },
@@ -195,15 +212,6 @@ globalThis.PX = (() => {
         }))),
         v.offers.some((o) => o.status === "captcha") && h("p", { class: "muted" }, "« Vérification Amazon » : ouvrez ce pays, validez la vérification, puis actualisez."),
         v.offers.some((o) => o.store === "uk" && o.eur !== null) && h("p", { class: "muted" }, "Royaume-Uni : TVA et droits d'importation possibles en plus."),
-
-        h("div", { class: "bar" },
-          h("div", { class: "ranges", role: "group", "aria-label": "Période" }, [[30, "30 j"], [90, "90 j"], [365, "1 an"], [36500, "Tout"]].map(([d, l]) =>
-            h("button", { type: "button", "aria-pressed": String(ctx.days === d), onclick: () => { ctx.days = d; redraw(); } }, l))),
-          h("select", { "aria-label": "Comparer avec un pays", onchange: (e) => { ctx.store = e.target.value; redraw(); } },
-            h("option", { value: "" }, "Comparer à…"),
-            v.offers.filter((o) => v.series[o.store].length).map((o) => h("option", { value: o.store, selected: o.store === ctx.store }, `${o.flag} ${o.name}`)))),
-        chart(lines, ctx.days, v.now, ctx.narrow || innerWidth < 600),
-        h("p", { class: "muted" }, "Courbe et alertes : prix du produit, hors livraison."),
 
         v.stats && h("div", { class: "stats" },
           h("div", {}, h("span", { class: "muted" }, "Plus bas"), h("b", { class: "num" }, euros(v.stats.min.price))),
@@ -223,9 +231,24 @@ globalThis.PX = (() => {
         v.tracked && h("form", { class: "actions", onsubmit: (e) => { e.preventDefault(); act({ target: e.submitter ?? {} }, "target", { target: target.value }); } },
           h("label", { class: "muted" }, "M'alerter sous "), target, h("button", {}, "Enregistrer")),
         ctx.message && h("p", { class: "up", role: "alert" }, ctx.message),
-        v.checkedAt > 0 && h("p", { class: "muted" }, `Dernier relevé : ${new Date(v.checkedAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}`));
+        v.checkedAt > 0 && h("p", { class: "muted" }, `Dernier relevé : ${moment(v.checkedAt)}. `, v.tracked
+          ? `Prochain relevé automatique : ${v.nextAt > v.now ? moment(v.nextAt) : "dans quelques minutes"}, navigateur ouvert.`
+          : "Produit non suivi : les prix ne sont relevés que quand vous ouvrez sa page."));
     }
   }
 
-  return { h, send, euros, delta, spark, productView };
+  /** Prévient quand des produits changent en arrière-plan (relevé automatique, autre onglet). */
+  function onProductChange(fn) {
+    let timer;
+    const asins = new Set();
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== "local") return;
+      for (const k of Object.keys(changes)) if (k.startsWith("p:")) asins.add(k.slice(2));
+      if (!asins.size) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => { const list = [...asins]; asins.clear(); fn(list); }, 300);
+    });
+  }
+
+  return { onProductChange, h, send, euros, delta, spark, productView };
 })();
