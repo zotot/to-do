@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PrixEurope – mes produits</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body class="px">
+  <main>
+    <h1>Mes produits</h1>
+    <form id="add">
+      <input id="url" required aria-label="Lien Amazon ou ASIN" placeholder="Collez un lien Amazon ou un code ASIN">
+      <button class="main">Suivre ce produit</button>
+    </form>
+    <p id="status" class="muted" role="status"></p>
+    <nav id="filters" aria-label="Filtrer"></nav>
+    <div id="list"></div>
+    <details id="settings"><summary>Réglages et sauvegarde</summary><div id="form"></div></details>
+  </main>
+  <script src="ui.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

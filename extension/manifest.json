@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "PrixEurope – comparateur et historique Amazon",
+  "short_name": "PrixEurope",
+  "version": "1.0.0",
+  "description": "Compare le prix d'un produit entre les Amazon européens et suit son évolution, à la hausse comme à la baisse.",
+  "icons": { "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_title": "Mes produits suivis" },
+  "minimum_chrome_version": "121",
+  "permissions": ["storage", "unlimitedStorage", "alarms", "notifications"],
+  "host_permissions": [
+    "https://www.amazon.fr/*", "https://www.amazon.de/*", "https://www.amazon.it/*",
+    "https://www.amazon.es/*", "https://www.amazon.com.be/*", "https://www.amazon.nl/*",
+    "https://www.amazon.co.uk/*", "https://www.amazon.ie/*", "https://www.amazon.pl/*",
+    "https://www.amazon.se/*", "https://www.ecb.europa.eu/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js",
+    "scripts": ["src/background.js"],
+    "type": "module"
+  },
+  "content_scripts": [{
+    "matches": [
+      "https://www.amazon.fr/*", "https://www.amazon.de/*", "https://www.amazon.it/*",
+      "https://www.amazon.es/*", "https://www.amazon.com.be/*", "https://www.amazon.nl/*",
+      "https://www.amazon.co.uk/*", "https://www.amazon.ie/*", "https://www.amazon.pl/*",
+      "https://www.amazon.se/*"
+    ],
+    "js": ["src/ui.js", "src/content.js"]
+  }],
+  "web_accessible_resources": [{
+    "resources": ["src/ui.css"],
+    "matches": [
+      "https://www.amazon.fr/*", "https://www.amazon.de/*", "https://www.amazon.it/*",
+      "https://www.amazon.es/*", "https://www.amazon.com.be/*", "https://www.amazon.nl/*",
+      "https://www.amazon.co.uk/*", "https://www.amazon.ie/*", "https://www.amazon.pl/*",
+      "https://www.amazon.se/*"
+    ]
+  }],
+  "browser_specific_settings": {
+    "gecko": { "id": "prixeurope@usage-personnel.local", "strict_min_version": "128.0" }
+  }
+}

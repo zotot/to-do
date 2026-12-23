@@ -1,0 +1,72 @@
+.px {
+  color-scheme: light;
+  --surface: #fff; --soft: #f5f5f3; --line: #e3e3df; --ink: #191919; --ink2: #666;
+  --s1: #257de0; --s2: #f47230; --down: #006c10; --up: #b92728; --focus: #1b64be;
+  color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: left;
+}
+@media (prefers-color-scheme: dark) {
+  .px {
+    color-scheme: dark;
+    --surface: #191919; --soft: #262626; --line: #3a3a3a; --ink: #efefef; --ink2: #a6a6a6;
+    --s1: #338ced; --s2: #e76624; --down: #3fc653; --up: #f58384; --focus: #84b9f3;
+  }
+}
+.px *, .px *::before { box-sizing: border-box; }
+.px button, .px input, .px select { font: inherit; color: inherit; }
+.px button, .px .btn {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; min-height: 34px; cursor: pointer;
+}
+.px button:hover { background: var(--soft); }
+.px button.main { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.px button[disabled] { opacity: .55; cursor: default; }
+.px :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.px input:not([type=checkbox]), .px select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 34px; }
+.px .muted { color: var(--ink2); font-size: 12.5px; }
+.px .down { color: var(--down); } .px .up { color: var(--up); }
+.px .delta { font-weight: 600; white-space: nowrap; }
+.px .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.px .headline { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.px .headline b { font-size: 26px; line-height: 1.15; }
+.px .verdict { margin: 4px 0 12px; }
+
+.px table { width: 100%; border-collapse: collapse; }
+.px .offers td { padding: 7px 4px; border-top: 1px solid var(--line); vertical-align: middle; }
+.px .offers tr:first-child td { border-top: 0; }
+.px .offers tr.best td { font-weight: 600; }
+.px .offers td.r, .px .log td.r { text-align: right; }
+.px .offers a { color: inherit; text-decoration: none; } .px .offers a:hover { text-decoration: underline; }
+.px .offers .sub { display: block; font-weight: 400; }
+
+.px .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 14px 0 8px; }
+.px .ranges { display: flex; } .px .ranges button { border-radius: 0; margin-left: -1px; padding: 4px 9px; }
+.px .ranges button:first-child { border-radius: 8px 0 0 8px; margin: 0; } .px .ranges button:last-child { border-radius: 0 8px 8px 0; }
+.px .ranges button[aria-pressed=true] { background: var(--soft); font-weight: 600; }
+.px .chart { position: relative; }
+.px .chart svg { display: block; width: 100%; height: auto; }
+.px .chart text { fill: var(--ink2); font-size: 11px; }
+.px .tip {
+  position: absolute; top: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 9px; font-size: 12.5px; box-shadow: 0 3px 12px #0002; white-space: nowrap;
+}
+.px .key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.px .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; }
+.px .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.px .stats div { background: var(--soft); border-radius: 8px; padding: 8px 10px; }
+.px .stats b { display: block; font-size: 16px; }
+.px details summary { cursor: pointer; padding: 6px 0; }
+.px .log td { padding: 5px 4px; border-top: 1px solid var(--line); font-size: 12.5px; }
+.px .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.px .actions input { width: 92px; }
+
+/* Panneau posé sur les pages Amazon */
+.px.float { position: fixed; right: 12px; bottom: 12px; z-index: 2147483000; }
+.px .panel {
+  width: min(390px, calc(100vw - 24px)); max-height: min(78vh, 760px); overflow: auto; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 36px #0003; padding: 0 16px 16px;
+}
+.px .panel header {
+  display: flex; align-items: center; gap: 6px; position: sticky; top: 0; background: var(--surface); padding: 12px 0 10px; z-index: 1;
+}
+.px .panel header strong { flex: 1; }
+.px .pill { border-radius: 99px; box-shadow: 0 4px 16px #0003; font-weight: 600; padding: 9px 16px; }
