@@ -22,12 +22,18 @@ const shots = process.env.SHOTS;
     "www.amazon.es": () => `<div id="outOfStock"></div>`,
     "www.amazon.co.uk": () => form(160, "GBP") + ship("£8.00"),
   };
-  const hits = {}, broken = new Set();
+  const hits = {}, broken = new Set(), keepa = [];
   const server = https.createServer({ key: fs.readFileSync(`${tmp}/k.pem`), cert: fs.readFileSync(`${tmp}/c.pem`) }, (req, res) => {
     const host = req.headers.host.split(":")[0];
     const asin = req.url.match(/\/dp\/(\w{10})/)?.[1];
     hits[host] = (hits[host] ?? 0) + 1;
     res.setHeader("content-type", "text/html; charset=utf-8");
+    if (host.includes("keepa")) {
+      keepa.push({ query: Object.fromEntries(new URL(req.url, "https://x").searchParams), cookie: req.headers.cookie, referer: req.headers.referer });
+      if (broken.has(host)) { res.statusCode = 500; return res.end(); }
+      res.setHeader("content-type", "image/png");
+      return res.end(req.url.includes(B) ? Buffer.alloc(5168) : fs.readFileSync(process.env.KEEPA_PNG ?? `${EXT}/icons/128.png`));
+    }
     if (host.includes("ecb")) return res.end(`<Cube currency='GBP' rate='0.8'/>`);
     if (!asin) return res.end("<html><body>Accueil</body></html>");
     if (host === "www.amazon.nl") return res.end(`<form action="/errors/validateCaptcha"></form>`);
@@ -40,7 +46,7 @@ const shots = process.env.SHOTS;
   const ctx = await chromium.launchPersistentContext(`${tmp}/profile`, {
     channel: "chromium", viewport: { width: 1200, height: 900 }, deviceScaleFactor: shots ? 2 : 1, locale: "fr-FR",
     args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--no-proxy-server", "--ignore-certificate-errors",
-      `--host-resolver-rules=MAP *.amazon.* 127.0.0.1:${server.address().port}, MAP www.ecb.europa.eu 127.0.0.1:${server.address().port}`],
+      `--host-resolver-rules=MAP *.amazon.* 127.0.0.1:${server.address().port}, MAP graph.keepa.com 127.0.0.1:${server.address().port}, MAP www.ecb.europa.eu 127.0.0.1:${server.address().port}`],
   });
   try {
     const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent("serviceworker");
@@ -81,6 +87,31 @@ const shots = process.env.SHOTS;
     if (shots) await dash.screenshot({ path: `${shots}/premier-releve.png`, fullPage: true });
     const width = await dash.locator(".chart svg path").first().evaluate((p) => p.getBBox().width);
     assert.ok(width > 100, `courbe invisible : ${width} px`);
+
+    const first = () => dash.locator(".keepa, .own, .offers").evaluateAll((l) => l.map((e) => e.classList[0]).join());
+    assert.equal(await first(), "keepa,offers,own"); // rien à montrer encore : Keepa d'abord
+
+    // Historique Keepa : bon pays, bonne période, rien d'autre que la référence du produit
+    await dash.locator(".keepa img").waitFor();
+    assert.ok(await dash.locator(".keepa img").evaluate((i) => i.decode().then(() => i.naturalWidth > 0)));
+    assert.deepEqual([keepa.length, keepa[0].query.asin, keepa[0].query.domain, keepa[0].query.range], [1, A, "fr", "90"]);
+    assert.deepEqual([keepa[0].cookie, keepa[0].referer], [undefined, undefined]);
+    await dash.getByRole("button", { name: "1 an" }).click();
+    await dash.getByLabel("Comparer avec un pays").selectOption("uk");
+    await dash.getByText("Amazon Royaume-Uni, d'après Keepa").waitFor();
+    await until(() => keepa.at(-1).query.domain === "co.uk" && keepa.at(-1).query.range === "365");
+    assert.equal(await call("keepa", { asin: B, store: "fr", days: 90 }), null); // pas d'historique
+    assert.equal(await call("keepa", { asin: A, store: "be", days: 90 }), null); // pays non couvert
+    broken.add("graph.keepa.com");
+    await dash.getByRole("button", { name: "30 j" }).click();
+    await dash.getByText("Keepa ne répond pas. Réessayez plus tard.").waitFor();
+    broken.clear();
+    const { settings } = await call("settings");
+    await call("settings", { value: { ...settings, keepa: false } });
+    const asked = keepa.length;
+    assert.equal(await call("keepa", { asin: A, store: "de", days: 90 }), null);
+    assert.equal(keepa.length, asked);
+    await call("settings", { value: settings });
 
     // Le pays qui demande un captcha est mis en pause
     const nl = hits["www.amazon.nl"];
@@ -151,6 +182,7 @@ const shots = process.env.SHOTS;
     if (await row.getAttribute("aria-expanded") === "false") await row.click();
     await dash.getByLabel("Comparer avec un pays").selectOption("fr");
     await dash.locator(".chart svg").hover({ position: { x: 250, y: 80 } });
+    assert.equal(await first(), "own,offers,keepa");
     assert.match(await dash.locator(".tip").innerText(), /Meilleur prix Europe[\s\S]*Amazon France/);
     if (shots) await dash.screenshot({ path: `${shots}/dashboard.png`, fullPage: true });
     await dash.setViewportSize({ width: 390, height: 800 });

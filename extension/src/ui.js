@@ -161,6 +161,30 @@ globalThis.PX = (() => {
     return rows.sort((a, b) => b.t - a.t).slice(0, 100);
   }
 
+  /** Graphique Keepa : l'évolution d'avant l'installation. ctx.keepa évite de le redemander à chaque rendu. */
+  function keepaChart(v, ctx, narrow) {
+    const o = v.offers.find((x) => x.store === ctx.store) ?? v.offers.find((x) => x.store === "fr") ?? v.offers.find((x) => x.keepa);
+    if (!o) return null;
+    const box = h("div", { class: "keepa" });
+    const title = h("b", {}, `Avant le suivi : Amazon ${o.name}, d'après Keepa`);
+    const note = (text) => box.replaceChildren(title, h("p", { class: "muted" }, text));
+    if (!o.keepa) { note("Keepa ne couvre pas ce pays."); return box; }
+
+    const key = `${o.store}:${ctx.days}`;
+    if (ctx.keepa?.key !== key) ctx.keepa = { key, load: send("keepa", { asin: v.asin, store: o.store, days: ctx.days, narrow }) };
+    const { load } = ctx.keepa;
+    note("Chargement…");
+    load.then((image) => {
+      if (!image) return note("Keepa n'a pas d'historique pour ce produit dans ce pays.");
+      box.replaceChildren(title, h("img", { src: image, alt: `Graphique Keepa des prix sur Amazon ${o.name}` }),
+        h("p", { class: "muted" }, "Orange : vendu par Amazon. Violet : neuf, tous vendeurs."));
+    }, () => {
+      if (ctx.keepa?.load === load) ctx.keepa = null; // nouvel essai au prochain affichage
+      note("Keepa ne répond pas. Réessayez plus tard.");
+    });
+    return box;
+  }
+
   /** Vue complète d'un produit. ctx garde les choix d'affichage entre deux rendus. */
   function productView(v, ctx, onChange) {
     const redraw = () => root.replaceWith(root = build());
@@ -178,6 +202,13 @@ globalThis.PX = (() => {
       const lines = [{ name: "Meilleur prix Europe", color: "var(--s1)", series: v.best }];
       if (picked) lines.push({ name: `Amazon ${picked.name}`, color: "var(--s2)", series: v.series[picked.store] });
       ctx.days ??= 90;
+      const narrow = Boolean(ctx.narrow || innerWidth < 600);
+
+      const own = h("div", { class: "own" }, h("b", {}, "Depuis le suivi"), chart(lines, ctx.days, v.now, narrow),
+        h("p", { class: "muted" }, "Courbe et alertes : prix du produit, hors livraison."));
+      const keepa = v.keepa ? keepaChart(v, ctx, narrow) : null;
+      // Un seul graphique au-dessus des pays : Keepa tant que notre courbe n'a encore rien à montrer.
+      const flat = keepa && (!v.stats || v.stats.min.price === v.stats.max.price);
 
       const target = h("input", { type: "number", min: 0, step: "0.01", placeholder: "Prix cible", "aria-label": "Prix cible en euros", value: v.target ?? "" });
       return h("div", {},
@@ -193,8 +224,7 @@ globalThis.PX = (() => {
           h("select", { "aria-label": "Comparer avec un pays", onchange: (e) => { ctx.store = e.target.value; redraw(); } },
             h("option", { value: "" }, "Comparer à…"),
             v.offers.filter((o) => v.series[o.store].length).map((o) => h("option", { value: o.store, selected: o.store === ctx.store }, `${o.flag} ${o.name}`)))),
-        chart(lines, ctx.days, v.now, ctx.narrow || innerWidth < 600),
-        h("p", { class: "muted" }, "Courbe et alertes : prix du produit, hors livraison."),
+        flat ? keepa : own,
 
         h("table", { class: "offers", "aria-label": "Prix par pays" }, h("tbody", {}, v.offers.map((o) => {
           const best = priced.length > 1 && o === priced[0];
@@ -213,6 +243,7 @@ globalThis.PX = (() => {
         v.offers.some((o) => o.status === "captcha") && h("p", { class: "muted" }, "« Vérification Amazon » : ouvrez ce pays, validez la vérification, puis actualisez."),
         v.offers.some((o) => o.store === "uk" && o.eur !== null) && h("p", { class: "muted" }, "Royaume-Uni : TVA et droits d'importation possibles en plus."),
 
+        flat ? own : keepa,
         v.stats && h("div", { class: "stats" },
           h("div", {}, h("span", { class: "muted" }, "Plus bas"), h("b", { class: "num" }, euros(v.stats.min.price))),
           h("div", {}, h("span", { class: "muted" }, "Moyenne"), h("b", { class: "num" }, euros(v.stats.avg))),
@@ -227,7 +258,7 @@ globalThis.PX = (() => {
         h("div", { class: "actions" },
           h("button", { type: "button", class: v.tracked ? "" : "main", onclick: (e) => act(e, "track", { tracked: !v.tracked }) }, v.tracked ? "Ne plus suivre" : "Suivre ce prix"),
           h("button", { type: "button", onclick: (e) => { e.target.textContent = "Relevé en cours…"; act(e, "refresh", { force: true }); } }, "Actualiser"),
-          h("a", { class: "muted", href: `https://keepa.com/#!product/4-${v.asin}`, target: "_blank", rel: "noreferrer" }, "Historique antérieur (Keepa)")),
+          h("a", { class: "muted", href: `https://keepa.com/#!product/4-${v.asin}`, target: "_blank", rel: "noreferrer" }, "Ouvrir sur Keepa")),
         v.tracked && h("form", { class: "actions", onsubmit: (e) => { e.preventDefault(); act({ target: e.submitter ?? {} }, "target", { target: target.value }); } },
           h("label", { class: "muted" }, "M'alerter sous "), target, h("button", {}, "Enregistrer")),
         ctx.message && h("p", { class: "up", role: "alert" }, ctx.message),

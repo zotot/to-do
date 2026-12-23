@@ -9,7 +9,7 @@ const STALE = 7 * DAY; // au-delà, un prix non revérifié ne compte plus
 const MAX_UNTRACKED = 300;
 const DEFAULTS = {
   stores: ["fr", "de", "it", "es", "be", "nl"],
-  interval: 12, threshold: 5, notifyDrop: true, notifyRise: true,
+  interval: 12, threshold: 5, notifyDrop: true, notifyRise: true, keepa: true,
 };
 
 const db = chrome.storage.local;
@@ -129,7 +129,7 @@ async function buildView(asin) {
   const best = bestSeries(Object.values(series));
   const { history, offers: _, ...product } = p;
   return {
-    ...product, now, nextAt: p.checkedAt + settings.interval * HOUR, offers, series, best,
+    ...product, now, keepa: settings.keepa, nextAt: p.checkedAt + settings.interval * HOUR, offers, series, best,
     current: best.at(-1)?.[1] ?? null,
     stats: stats(best, now),
     changes: { d7: change(best, 7, now), d30: change(best, 30, now), d90: change(best, 90, now) },
@@ -201,10 +201,37 @@ function cleanSettings(s) {
     threshold: number(s.threshold, 1, 90, DEFAULTS.threshold),
     notifyDrop: Boolean(s.notifyDrop),
     notifyRise: Boolean(s.notifyRise),
+    keepa: s.keepa !== false, // absent des sauvegardes antérieures à la 1.2
   };
 }
 
+// L'image passe par ici plutôt que par la page Amazon : ni cookie, ni page d'origine transmis à Keepa.
+const KEEPA_EMPTY = 5168; // taille exacte de l'image « no price history available »
+const keepaCache = new Map();
+async function keepaImage(asin, store, days, narrow) {
+  const domain = Object.hasOwn(STORES, store) && STORES[store].keepa;
+  if (!domain || !(await getSettings()).keepa) return null;
+  const query = new URLSearchParams({
+    asin, domain, amazon: 1, new: 1, used: 0, range: Math.min(36500, Math.max(1, Math.round(days) || 90)),
+    width: narrow ? 420 : 620, height: narrow ? 230 : 260,
+  }).toString();
+  const hit = keepaCache.get(query);
+  if (hit && Date.now() - hit.at < 6 * HOUR) return hit.image;
+  const res = await fetch(`https://graph.keepa.com/pricehistory.png?${query}`, {
+    credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok || !res.headers.get("content-type")?.startsWith("image/png")) throw new Error("Keepa ne répond pas.");
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  const image = bytes.length === KEEPA_EMPTY ? null : `data:image/png;base64,${btoa(binary)}`;
+  if (keepaCache.size >= 50) keepaCache.delete(keepaCache.keys().next().value);
+  keepaCache.set(query, { at: Date.now(), image });
+  return image;
+}
+
 const handlers = {
+  keepa: ({ asin, store, days, narrow }) => keepaImage(asin, store, days, narrow),
   async view({ asin, visit }) {
     if (visit) await updateProduct(asin, (p) => { p.seenAt = Date.now(); });
     return buildView(asin);

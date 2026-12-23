@@ -80,7 +80,7 @@ async function renderSettings() {
     onsubmit: async (e) => {
       e.preventDefault();
       const d = new FormData(form);
-      await send("settings", { value: { stores: d.getAll("stores"), interval: d.get("interval"), threshold: d.get("threshold"), notifyDrop: d.has("drop"), notifyRise: d.has("rise") } });
+      await send("settings", { value: { stores: d.getAll("stores"), interval: d.get("interval"), threshold: d.get("threshold"), notifyDrop: d.has("drop"), notifyRise: d.has("rise"), keepa: d.has("keepa") } });
       await load(); await renderSettings();
       status("Réglages enregistrés.");
     },
@@ -90,6 +90,7 @@ async function renderSettings() {
     h("select", { name: "interval" }, [6, 12, 24, 48].map((n) => h("option", { value: n, selected: n === s.interval }, `${n} heures`))))),
   h("fieldset", {}, h("legend", {}, "Alertes"), box("drop", 1, "Baisse", s.notifyDrop), box("rise", 1, "Hausse", s.notifyRise),
     h("label", {}, "à partir de ", h("input", { type: "number", name: "threshold", min: 1, max: 90, value: s.threshold }), "%")),
+  h("fieldset", {}, h("legend", {}, "Historique Keepa"), box("keepa", 1, "Afficher le graphique (la référence du produit consulté est envoyée à Keepa)", s.keepa)),
   h("div", { class: "actions" }, h("button", { class: "main" }, "Enregistrer les réglages"),
     h("button", {
       type: "button",

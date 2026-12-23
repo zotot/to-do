@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "PrixEurope – comparateur et historique Amazon",
   "short_name": "PrixEurope",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Compare le prix d'un produit entre les Amazon européens et suit son évolution, à la hausse comme à la baisse.",
   "icons": { "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_title": "Mes produits suivis" },
@@ -12,7 +12,7 @@
     "https://www.amazon.fr/*", "https://www.amazon.de/*", "https://www.amazon.it/*",
     "https://www.amazon.es/*", "https://www.amazon.com.be/*", "https://www.amazon.nl/*",
     "https://www.amazon.co.uk/*", "https://www.amazon.ie/*", "https://www.amazon.pl/*",
-    "https://www.amazon.se/*", "https://www.ecb.europa.eu/*"
+    "https://www.amazon.se/*", "https://www.ecb.europa.eu/*", "https://graph.keepa.com/*"
   ],
   "background": {
     "service_worker": "src/background.js",
