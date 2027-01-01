@@ -1,5 +1,7 @@
 # PrixEurope
 
+> Ce dépôt contient aussi [Voyages](voyages/README.md), le suivi du prix des billets d'avion.
+
 Extension de navigateur à usage personnel. Elle compare le prix d'un produit entre les Amazon européens et suit son évolution, à la hausse comme à la baisse.
 
 - **Sur une page produit Amazon** : un panneau classe les pays du moins cher au plus cher, livraison comprise quand Amazon l'affiche.

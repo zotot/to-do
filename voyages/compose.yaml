@@ -1,0 +1,13 @@
+services:
+  voyages:
+    build: .
+    container_name: voyages
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    ports:
+      - "8095:8095"
+    volumes:
+      - voyages:/data
+volumes:
+  voyages:
