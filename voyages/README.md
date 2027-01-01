@@ -8,26 +8,23 @@ Application web à héberger chez soi. Vous entrez un trajet et vos dates ; elle
 
 ## Installer sur Proxmox
 
-1. Créer un conteneur LXC Debian 12 ou 13, non privilégié, avec les options **nesting** et **keyctl** : 1 cœur, 512 Mo de mémoire, 8 Go de disque. Si Docker tourne déjà dans une machine virtuelle, l'utiliser directement.
-2. Dans ce conteneur, installer Docker :
+Dans l'interface Proxmox, cliquer sur le serveur, puis **Shell**, et coller :
 
-   ```bash
-   apt update && apt install -y curl && curl -fsSL https://get.docker.com | sh
-   ```
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/zotot/to-do/claude/focused-brown-otv8gs/voyages/install-proxmox.sh)"
+```
 
-3. Copier le dossier `voyages` dans `/opt/voyages`, puis créer la configuration :
+Le script demande confirmation, crée un conteneur Debian « voyages » (1 cœur, 1 Go de mémoire, 8 Go de disque), installe Docker et l'application, puis ouvre le fichier `.env`. Il reste à coller la clé SerpApi, enregistrer, et lancer :
 
-   ```bash
-   cd /opt/voyages && cp .env.example .env && chmod 600 .env && nano .env
-   ```
+```bash
+docker compose up -d
+```
 
-4. Démarrer :
+Pour une adresse IP fixe ou un autre stockage, placer les réglages devant la commande, par exemple `IP=192.168.1.50/24 GATEWAY=192.168.1.1 STORAGE=local-zfs bash -c ...`.
 
-   ```bash
-   docker compose up -d --build
-   ```
+Sur un serveur qui a déjà Docker : copier le dossier `voyages`, puis `cp .env.example .env`, remplir `.env` et lancer `docker compose up -d --build`.
 
-5. Ouvrir `http://ADRESSE-DU-CONTENEUR:8095`. Sur le téléphone, « Ajouter à l'écran d'accueil » l'installe comme une application.
+Sur le téléphone, « Ajouter à l'écran d'accueil » l'installe comme une application.
 
 L'application n'a pas de mot de passe : ne pas l'ouvrir sur Internet, y accéder par le réseau local ou un VPN.
 
@@ -39,7 +36,7 @@ L'application n'a pas de mot de passe : ne pas l'ouvrir sur Internet, y accéder
 | `HA_URL`, `HA_TOKEN`, `HA_SERVICE` | Notifications Home Assistant, facultatives |
 | `ALERT_PERCENT` | Seuil de hausse ou de baisse, 5 par défaut |
 
-Après une modification, relancer `docker compose up -d`.
+Pour modifier la configuration plus tard, dans le shell Proxmox : `pct enter NUMÉRO`, `cd /opt/voyages`, `nano .env`, puis `docker compose up -d`.
 
 ## Comment le conseil est calculé
 
